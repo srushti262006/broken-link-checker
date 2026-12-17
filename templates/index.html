@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Automated Broken Link Checker</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2ff;
+            margin: 0;
+            padding: 30px 15px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px #cccccc;
+        }
+
+        h1 {
+            text-align: center;
+            color: #253b80;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            border: 1px solid #aaa;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: #253b80;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 17px;
+        }
+
+        button:hover {
+            background: #405ac0;
+        }
+
+        button:disabled {
+            background: #888;
+            cursor: wait;
+        }
+
+        .results {
+            margin-top: 30px;
+        }
+
+        .cards {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .card {
+            flex: 1;
+            min-width: 130px;
+            background: #eef2ff;
+            padding: 20px;
+            text-align: center;
+            border-radius: 10px;
+        }
+
+        .card h2 {
+            margin: 5px;
+            color: #253b80;
+        }
+
+        .working {
+            color: green;
+        }
+
+        .broken {
+            color: red;
+        }
+
+        .skipped {
+            color: #777;
+        }
+
+        li {
+            margin: 12px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .error {
+            color: red;
+            margin-top: 15px;
+        }
+
+        @media(max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Automated Broken Link Checker</h1>
+
+    <p class="subtitle">
+        Check website links and page titles automatically.
+    </p>
+
+    <input
+        type="url"
+        id="website"
+        placeholder="Enter website URL (https://example.com)"
+    >
+
+    <button id="checkButton" onclick="checkWebsite()">
+        Check Website
+    </button>
+
+    <div class="results" id="results"></div>
+
+</div>
+
+<script>
+
+async function checkWebsite() {
+
+    const url = document.getElementById("website").value.trim();
+
+    const results = document.getElementById("results");
+
+    const button = document.getElementById("checkButton");
+
+    if (!url) {
+        alert("Please enter a website URL");
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Checking...";
+
+    results.textContent = "Please wait. Checking website links...";
+
+    try {
+
+        const response = await fetch("/scan", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                url: url
+            })
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to scan website");
+        }
+
+        results.innerHTML = "";
+
+        const heading = document.createElement("h2");
+        heading.textContent = "Scan Results";
+        results.appendChild(heading);
+
+        const title = document.createElement("h3");
+        title.textContent = "Page Title: " + data.title;
+        results.appendChild(title);
+
+        const cards = document.createElement("div");
+        cards.className = "cards";
+
+        const values = [
+            ["Total Links", data.total, ""],
+            ["Working Links", data.working, "working"],
+            ["Broken Links", data.broken, "broken"]
+        ];
+
+        values.forEach(item => {
+
+            const card = document.createElement("div");
+            card.className = "card";
+
+            const name = document.createElement("p");
+            name.textContent = item[0];
+
+            const number = document.createElement("h2");
+            number.className = item[2];
+            number.textContent = item[1];
+
+            card.appendChild(name);
+            card.appendChild(number);
+
+            cards.appendChild(card);
+
+        });
+
+        results.appendChild(cards);
+
+        const subheading = document.createElement("h3");
+        subheading.textContent = "Link Details";
+        results.appendChild(subheading);
+
+        const list = document.createElement("ul");
+
+        data.links.forEach(link => {
+
+            const li = document.createElement("li");
+
+            li.textContent = link.url + " - " + link.status;
+
+            li.className = link.status.toLowerCase();
+
+            list.appendChild(li);
+
+        });
+
+        results.appendChild(list);
+
+    }
+
+    catch (error) {
+
+        results.textContent = error.message;
+        results.className = "results error";
+
+    }
+
+    finally {
+
+        button.disabled = false;
+        button.textContent = "Check Website";
+
+    }
+
+}
+
+</script>
+
+</body>
+</html>
